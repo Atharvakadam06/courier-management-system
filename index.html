@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CMS — Courier Management System</title>
+  <style>
+    @font-face {
+      font-family: 'Anton';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('./fonts/anton-latin.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'Archivo';
+      font-style: normal;
+      font-weight: 400 600;
+      font-display: swap;
+      src: url('./fonts/archivo-latin.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('./fonts/jetbrains-latin.woff2') format('woff2');
+    }
+
+    :root {
+      --white: #fff;
+      --ink: #111;
+      --cobalt: #2f63ff;
+      --letters: #e9e9e9;
+      --u: min(calc(100vw / 1440), calc(100vh / 960));
+      --edge-px: 82.9vh;
+      --ph: 0;
+    }
+
+    @media (max-width: 767px), (orientation: portrait) {
+      :root {
+        --u: min(calc(100vw / 430), 1.4px);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html, body {
+      background: var(--white);
+      color: var(--ink);
+      font-family: 'Archivo', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+    }
+
+    .track {
+      position: relative;
+      width: 100%;
+      background: var(--white);
+    }
+
+    /* Nav: absolute at the top of the track, so it scrolls away */
+    .nav {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(28 * var(--u)) calc(40 * var(--u));
+    }
+
+    .nav-brand {
+      font-family: 'Anton', sans-serif;
+      font-weight: 400;
+      font-size: calc(40 * var(--u));
+      letter-spacing: 0.01em;
+      line-height: 0.9;
+      text-transform: uppercase;
+      color: rgba(17, 17, 17, 0.18);
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: calc(28 * var(--u));
+    }
+
+    .nav-link {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 500;
+      font-size: calc(10 * var(--u));
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+      text-decoration: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .nav-link:hover {
+      opacity: 0.6;
+    }
+
+    .nav-pill {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 500;
+      font-size: calc(10 * var(--u));
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid rgba(17, 17, 17, 0.28);
+      border-radius: 999px;
+      padding: calc(9 * var(--u)) calc(18 * var(--u));
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-pill:hover {
+      background: var(--ink);
+      color: var(--white);
+      border-color: var(--ink);
+    }
+
+    /* Sticky viewport scene */
+    .scene {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100lvh;
+      overflow: hidden;
+      background: linear-gradient(
+        to bottom,
+        var(--white) 0,
+        var(--white) var(--edge-px),
+        var(--ink) var(--edge-px),
+        var(--ink) 100%
+      );
+    }
+
+    /* Layer 1: Scrubbed video */
+    .clip {
+      position: absolute;
+      display: block;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Layer 2: Giant letters behind the truck */
+    .giant-letters {
+      position: absolute;
+      top: var(--edge-px);
+      left: 0;
+      z-index: 2;
+      font-family: 'Anton', sans-serif;
+      font-weight: 400;
+      font-size: calc(330 * var(--u));
+      line-height: 0.8;
+      color: var(--letters);
+      white-space: nowrap;
+      text-transform: uppercase;
+      mix-blend-mode: darken;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform;
+      transform: translate3d(100vw, -100%, 0);
+    }
+
+    /* Layer 3: Speed readout */
+    .readout {
+      position: absolute;
+      left: calc(26 * var(--u));
+      top: calc(52 * var(--u));
+      z-index: 3;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 400;
+      font-size: calc(10.5 * var(--u));
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      opacity: var(--ph);
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Layer 4: Band */
+    .band {
+      position: absolute;
+      top: var(--edge-px);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Horizontal strip */
+    .strip {
+      position: absolute;
+      top: calc(76 * var(--u));
+      left: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: calc(120 * var(--u));
+      color: var(--white);
+      will-change: transform;
+      transform: translate3d(100vw, 0, 0);
+      pointer-events: auto;
+    }
+
+    .lead-block {
+      display: flex;
+      align-items: flex-start;
+      gap: calc(64 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .lead-headline {
+      font-family: 'Anton', sans-serif;
+      font-weight: 400;
+      font-size: calc(64 * var(--u));
+      line-height: 0.98;
+      text-transform: uppercase;
+      color: var(--white);
+      white-space: nowrap;
+    }
+
+    .lead-headline .accent {
+      color: var(--cobalt);
+    }
+
+    .lead-copy {
+      width: calc(250 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(14 * var(--u));
+      font-family: 'Archivo', sans-serif;
+      font-weight: 400;
+      font-size: calc(12 * var(--u));
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    .cards {
+      display: flex;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+
+    .card {
+      width: calc(270 * var(--u));
+      padding: 0 calc(30 * var(--u));
+      flex-shrink: 0;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      --s: -40%;
+    }
+
+    .card:first-child {
+      border-left: none;
+    }
+
+    .card-icon {
+      width: calc(38 * var(--u));
+      height: calc(38 * var(--u));
+      margin-bottom: calc(22 * var(--u));
+      display: block;
+      color: var(--white);
+    }
+
+    .card-title,
+    .card-body {
+      background-image: linear-gradient(
+        90deg,
+        #fff calc(var(--s) - 34%),
+        #2f63ff calc(var(--s) - 6%),
+        transparent calc(var(--s) + 26%)
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .card-title {
+      font-family: 'Anton', sans-serif;
+      font-weight: 400;
+      font-size: calc(26 * var(--u));
+      line-height: 1.05;
+      text-transform: uppercase;
+      margin-bottom: calc(12 * var(--u));
+    }
+
+    .card-body {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 400;
+      font-size: calc(12.4 * var(--u));
+      line-height: 1.5;
+    }
+
+    .bottom-pill {
+      position: absolute;
+      left: 50%;
+      bottom: calc(36 * var(--u));
+      transform: translate3d(-50%, calc((1 - var(--ph)) * 24px), 0);
+      opacity: var(--ph);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
+      font-family: 'Archivo', sans-serif;
+      font-weight: 500;
+      font-size: calc(10 * var(--u));
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--white);
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 999px;
+      padding: calc(10 * var(--u)) calc(20 * var(--u));
+      cursor: pointer;
+      pointer-events: auto;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .bottom-pill:hover {
+      background: var(--white);
+      color: var(--ink);
+      border-color: var(--white);
+    }
+
+    /* Phones: below 768px, or any portrait screen */
+    @media (max-width: 767px), (orientation: portrait) {
+      .nav {
+        padding: 20px 20px;
+      }
+
+      .nav-brand {
+        font-size: calc(22 * var(--u));
+      }
+
+      .nav-follow {
+        display: none;
+      }
+
+      .giant-letters {
+        font-size: calc(180 * var(--u));
+      }
+
+      .readout {
+        left: 20px;
+        top: 22px;
+        font-size: 11px;
+      }
+
+      .strip {
+        top: calc(44 * var(--u));
+        gap: calc(56 * var(--u));
+        padding-left: 22px;
+      }
+
+      .lead-block {
+        flex-direction: column;
+        gap: calc(22 * var(--u));
+      }
+
+      .lead-headline {
+        font-size: calc(46 * var(--u));
+      }
+
+      .lead-copy {
+        width: calc(300 * var(--u));
+        font-size: calc(13 * var(--u));
+      }
+
+      .card {
+        width: calc(250 * var(--u));
+        padding: 0 calc(24 * var(--u));
+      }
+
+      .card-title {
+        font-size: calc(26 * var(--u));
+      }
+
+      .card-body {
+        font-size: calc(13 * var(--u));
+      }
+    }
+
+    /* ============================================================
+       BELOW-HERO DATABASE SHOWCASE (#111 Dark Band Continuation)
+       ============================================================ */
+    .db-section {
+      position: relative;
+      background: var(--ink);
+      color: var(--white);
+      padding: 96px clamp(20px, 4vw, 64px) 120px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .db-container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* Reveal animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(38px) scale(0.98);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+    }
+
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Staggered record row entrance */
+    .rec-item {
+      opacity: 0;
+      transform: translateX(-18px);
+      transition:
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row-i, 0) * 65ms + 120ms),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row-i, 0) * 65ms + 120ms),
+        border-color 0.2s ease,
+        background 0.2s ease;
+    }
+
+    .module-card.in-view .rec-item {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Scroll-Driven Live Tracking Pipeline */
+    .tracking-showcase {
+      margin-bottom: 64px;
+      padding: 36px 32px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.02);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tracking-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .tracking-title {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(28px, 3vw, 42px);
+      text-transform: uppercase;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .tracking-title span {
+      color: var(--cobalt);
+    }
+
+    .courier-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .courier-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .courier-btn:hover {
+      border-color: rgba(255, 255, 255, 0.5);
+      color: var(--white);
+    }
+
+    .courier-btn.active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: var(--white);
+    }
+
+    .pipeline-rail {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      padding-top: 28px;
+      margin-bottom: 28px;
+    }
+
+    .rail-track {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .rail-progress {
+      position: relative;
+      height: 100%;
+      width: var(--rail-p, 0%);
+      background: var(--cobalt);
+      box-shadow: 0 0 14px rgba(47, 99, 255, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    .rail-progress::after {
+      content: '';
+      position: absolute;
+      right: -5px;
+      top: -4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--white);
+      border: 2px solid var(--cobalt);
+      box-shadow: 0 0 14px var(--cobalt);
+    }
+
+    .stage-node {
+      position: relative;
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.015);
+      opacity: 0.42;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease, border-color 0.4s ease, background 0.4s ease;
+    }
+
+    .stage-node::before {
+      content: '';
+      position: absolute;
+      top: -23px;
+      left: 18px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #222;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .stage-node.lit {
+      opacity: 1;
+      transform: translateY(0);
+      border-color: rgba(47, 99, 255, 0.55);
+      background: rgba(47, 99, 255, 0.07);
+    }
+
+    .stage-node.lit::before {
+      background: var(--cobalt);
+      border-color: var(--white);
+      box-shadow: 0 0 12px var(--cobalt);
+    }
+
+    .stage-step {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--cobalt);
+      margin-bottom: 6px;
+      letter-spacing: 0.08em;
+    }
+
+    .stage-label {
+      font-family: 'Anton', sans-serif;
+      font-size: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+
+    .stage-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .journey-summary {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .journey-cell {
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-left: 2px solid rgba(47, 99, 255, 0.5);
+    }
+
+    .journey-k {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.45);
+      margin-bottom: 4px;
+    }
+
+    .journey-v {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--white);
+    }
+
+    @media (max-width: 900px) {
+      .pipeline-rail {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .journey-summary {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .pipeline-rail,
+      .journey-summary {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Section Header */
+    .db-header {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 40px;
+      align-items: end;
+      margin-bottom: 56px;
+    }
+
+    .db-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cobalt);
+      margin-bottom: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .db-eyebrow::before {
+      content: '';
+      width: 18px;
+      height: 1px;
+      background: var(--cobalt);
+    }
+
+    .db-title {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(44px, 5.2vw, 76px);
+      line-height: 0.96;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+    }
+
+    .db-title .accent {
+      color: var(--cobalt);
+    }
+
+    .db-subtitle {
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.62);
+      max-width: 440px;
+      justify-self: end;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 48px;
+    }
+
+    .kpi-item {
+      padding: 26px 24px;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .kpi-item:first-child {
+      border-left: none;
+      padding-left: 0;
+    }
+
+    .kpi-num {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(36px, 3.6vw, 54px);
+      line-height: 1;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .kpi-num span {
+      color: var(--cobalt);
+    }
+
+    .kpi-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    /* Filter & Search Controls */
+    .db-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 36px;
+      padding: 14px 0;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(17, 17, 17, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .db-controls::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      height: 2px;
+      width: var(--db-progress, 0%);
+      background: var(--cobalt);
+      box-shadow: 0 0 10px rgba(47, 99, 255, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      font-family: 'Archivo', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.65);
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: rgba(255, 255, 255, 0.45);
+      color: var(--white);
+    }
+
+    .filter-pill.active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: var(--white);
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 260px;
+      flex: 0 1 320px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 9px 16px;
+      color: var(--white);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .search-input::placeholder {
+      color: rgba(255, 255, 255, 0.38);
+    }
+
+    .search-input:focus {
+      border-color: var(--cobalt);
+      background: rgba(47, 99, 255, 0.08);
+    }
+
+    /* Module Cards Grid */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      margin-bottom: 80px;
+    }
+
+    .module-card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      --card-p: 0;
+      transition: border-color 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .module-card::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 0;
+      height: 2px;
+      width: calc(var(--card-p) * 100%);
+      background: linear-gradient(90deg, var(--cobalt), #88a9ff);
+      transition: width 0.1s linear;
+    }
+
+    .module-card:hover {
+      border-color: rgba(47, 99, 255, 0.65);
+      background: rgba(255, 255, 255, 0.045);
+      transform: translateY(-4px);
+    }
+
+    .db-title,
+    .sub-heading {
+      transform: translateX(calc((1 - var(--hdr-p, 1)) * 40px));
+      transition: transform 0.15s linear;
+    }
+
+    .team-card {
+      transform-origin: top center;
+    }
+
+    .team-card.reveal {
+      opacity: 0;
+      transform: perspective(700px) translateY(32px) rotateX(10deg);
+    }
+
+    .team-card.reveal.in-view {
+      opacity: 1;
+      transform: perspective(700px) translateY(0) rotateX(0deg);
+    }
+
+    .module-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      padding-bottom: 14px;
+    }
+
+    .module-index {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cobalt);
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .module-name {
+      font-family: 'Anton', sans-serif;
+      font-size: 28px;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .module-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    .sql-toggle {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--white);
+      background: transparent;
+      border: 1px solid rgba(47, 99, 255, 0.55);
+      border-radius: 999px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .sql-toggle:hover,
+    .sql-toggle.active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+    }
+
+    .module-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    /* Collapsible SQL Block */
+    .sql-panel {
+      display: none;
+      background: #0a0a0a;
+      border: 1px solid rgba(47, 99, 255, 0.35);
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #a9c2ff;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    .sql-panel.open {
+      display: block;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Styled Record Items inside each module */
+    .records-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rec-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    .rec-item:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.045);
+      transform: translateX(3px);
+    }
+
+    .rec-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .rec-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cobalt);
+      background: rgba(47, 99, 255, 0.12);
+      border: 1px solid rgba(47, 99, 255, 0.28);
+      padding: 4px 8px;
+      flex-shrink: 0;
+    }
+
+    .rec-main {
+      min-width: 0;
+    }
+
+    .rec-primary {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--white);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rec-secondary {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rec-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .rec-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    /* Status / Category Badges */
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--white);
+      white-space: nowrap;
+    }
+
+    .badge-cobalt {
+      background: rgba(47, 99, 255, 0.18);
+      border-color: var(--cobalt);
+      color: #b7cbff;
+    }
+
+    .badge-ok {
+      background: rgba(46, 204, 113, 0.14);
+      border-color: rgba(46, 204, 113, 0.5);
+      color: #8ce9b0;
+    }
+
+    .badge-warn {
+      background: rgba(241, 196, 15, 0.14);
+      border-color: rgba(241, 196, 15, 0.5);
+      color: #f9df7b;
+    }
+
+    .badge-muted {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    /* Animated Progress Bar for Routes & Vehicles */
+    .bar-wrap {
+      width: 96px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      border-radius: 999px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0;
+      background: var(--cobalt);
+      transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .module-card.in-view .bar-fill {
+      width: var(--fill, 50%);
+    }
+
+    .stars {
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--cobalt);
+    }
+
+    /* Team & Constraints Section */
+    .sub-section {
+      padding-top: 64px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .sub-heading {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(30px, 3vw, 44px);
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      letter-spacing: 0.01em;
+    }
+
+    .sub-heading span {
+      color: var(--cobalt);
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 56px;
+    }
+
+    .team-card {
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.02);
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .team-card:hover {
+      border-color: var(--cobalt);
+      transform: translateY(-2px);
+    }
+
+    .team-name {
+      font-family: 'Anton', sans-serif;
+      font-size: 22px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .team-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cobalt);
+    }
+
+    .constraints-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+
+    .constraint-card {
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      padding: 22px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .constraint-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cobalt);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .constraint-sql {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--white);
+      background: #0a0a0a;
+      border-left: 2px solid var(--cobalt);
+      padding: 10px 12px;
+      margin: 10px 0;
+      overflow-x: auto;
+    }
+
+    .constraint-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    .db-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 28px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .back-top {
+      color: var(--white);
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 8px 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .back-top:hover {
+      background: var(--white);
+      color: var(--ink);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    @media (max-width: 980px) {
+      .db-header {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .db-subtitle {
+        justify-self: start;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .kpi-item:nth-child(3) {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .kpi-item:nth-child(4) {
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .modules-grid,
+      .constraints-grid {
+        grid-template-columns: 1fr;
+      }
+      .team-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .team-grid {
+        grid-template-columns: 1fr;
+      }
+      .rec-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .rec-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="track" id="track">
+    <nav class="nav" id="top">
+      <a href="#top" class="nav-brand">COURIER MANAGEMENT SYSTEM</a>
+      <div class="nav-right">
+        <a href="#database" class="nav-link">&rarr; Tables</a>
+        <a href="#team-constraints" class="nav-link nav-follow">Members</a>
+        <a href="#database" class="nav-pill">courier_db</a>
+      </div>
+    </nav>
+
+    <section class="scene" id="scene">
+      <video
+        id="heroVideo"
+        class="clip"
+        muted
+        playsinline
+        preload="auto"
+        poster="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/2307e4bf-be39-42b4-b579-e168aeccabf0.jpg"
+      ></video>
+
+      <div class="giant-letters" id="giantLetters" aria-hidden="true">COURIER MANAGEMENT SYSTEM</div>
+
+      <div class="readout" id="readout">00 KM/H</div>
+
+      <div class="band" id="band">
+        <div class="strip" id="strip">
+          <div class="lead-block">
+            <h1 class="lead-headline">
+              EVERYTHING YOUR<br />
+              COURIER NEEDS.<br />
+              <span class="accent">IN ONE DATABASE.</span>
+            </h1>
+            <div class="lead-copy">
+              <p>
+                Built on MySQL (courier_db), our system organizes 13 courier management tables—from customer bookings and payments to live tracking, routes and insurance.
+              </p>
+              <p>
+                Connecting hubs across Mumbai, Pune, Nashik, Thane and Panvel with enforced Primary Key, Unique, NOT NULL and Default constraints.
+              </p>
+            </div>
+          </div>
+
+          <div class="cards" id="cards">
+            <article class="card">
+              <svg class="card-icon" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12L19 5l14 7v14l-14 7-14-7V12z" />
+                <path d="M5 12l14 7 14-7" />
+                <path d="M19 19v14" />
+                <path d="M12 8.5l14 7" />
+              </svg>
+              <h2 class="card-title">BOOKINGS &amp;<br />PAYMENTS</h2>
+              <p class="card-body">
+                Customers (101–105) book 1.5–5.0 kg parcels in Couriers, settled via UPI, Cash or Card in Payments (&#8377;300–&#8377;900).
+              </p>
+            </article>
+
+            <article class="card">
+              <svg class="card-icon" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 25h22V11H4v14z" />
+                <path d="M26 16h5l3 4v5h-8v-9z" />
+                <circle cx="10" cy="28" r="2.5" />
+                <circle cx="29" cy="28" r="2.5" />
+                <path d="M8 7h12" />
+              </svg>
+              <h2 class="card-title">SHIPMENTS &amp;<br />ROUTES</h2>
+              <p class="card-body">
+                Five branches across Mumbai, Pune, Nashik, Thane and Panvel linked by 45–210 km corridors with scheduled delivery dates.
+              </p>
+            </article>
+
+            <article class="card">
+              <svg class="card-icon" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 5h14l6 6v22H9V5z" />
+                <path d="M23 5v6h6" />
+                <path d="M14 21l3.5 3.5L25 17" />
+              </svg>
+              <h2 class="card-title">TRACKING &amp;<br />DELIVERY</h2>
+              <p class="card-body">
+                Real-time status from Dispatched and In Transit to Out for Delivery and Delivered, matched to assigned staff.
+              </p>
+            </article>
+
+            <article class="card">
+              <svg class="card-icon" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 15L19 6l15 9v17H4V15z" />
+                <path d="M12 32V20h14v12" />
+                <path d="M16 25h6" />
+              </svg>
+              <h2 class="card-title">FLEET &amp;<br />DISPATCH</h2>
+              <p class="card-body">
+                Diesel trucks, petrol vans, CNG vans and bikes (50–1,500 kg capacity) paired with 5 branch delivery staff for final-mile dispatch.
+              </p>
+            </article>
+
+            <article class="card">
+              <svg class="card-icon" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 4l12 5v9c0 8-5 13-12 16-7-3-12-8-12-16V9l12-5z" />
+                <path d="M14 19l3.5 3.5L24 16" />
+              </svg>
+              <h2 class="card-title">INSURANCE &amp;<br />FEEDBACK</h2>
+              <p class="card-body">
+                &#8377;10k–&#8377;20k coverage via LIC, HDFC Ergo, ICICI Lombard, Bajaj Allianz &amp; Tata AIG, plus 3–5&#9733; ratings and complaint logs.
+              </p>
+            </article>
+          </div>
+        </div>
+
+        <a href="#database" class="bottom-pill">13 core tables &darr;</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Below-hero animated Database Showcase -->
+  <section class="db-section" id="database">
+    <div class="db-container">
+      <header class="db-header reveal">
+        <div>
+          <div class="db-eyebrow">MySQL Database // courier_db</div>
+          <h2 class="db-title">
+            13 COURIER TABLES.<br />
+            <span class="accent">LIVE SYSTEM RECORDS.</span>
+          </h2>
+        </div>
+        <p class="db-subtitle">
+          Every operational entity from the Courier Management System—customers, bookings, routes, fleet, live tracking, payments, insurance and feedback—animated as you scroll.
+        </p>
+      </header>
+
+      <div class="kpi-grid">
+        <div class="kpi-item reveal" style="--delay: 0ms;">
+          <div class="kpi-num" data-count="13">0<span></span></div>
+          <div class="kpi-label">Courier Tables</div>
+        </div>
+        <div class="kpi-item reveal" style="--delay: 80ms;">
+          <div class="kpi-num" data-count="65">0<span>+</span></div>
+          <div class="kpi-label">Active Records</div>
+        </div>
+        <div class="kpi-item reveal" style="--delay: 160ms;">
+          <div class="kpi-num" data-count="5">0<span></span></div>
+          <div class="kpi-label">Maharashtra Hubs</div>
+        </div>
+        <div class="kpi-item reveal" style="--delay: 240ms;">
+          <div class="kpi-num" data-count="6">0<span></span></div>
+          <div class="kpi-label">Project Members</div>
+        </div>
+      </div>
+
+      <!-- Scroll-Driven Live Tracking Pipeline -->
+      <div class="tracking-showcase reveal" id="trackingShowcase">
+        <div class="tracking-top">
+          <div>
+            <div class="db-eyebrow">Scroll-Driven Dispatch Pipeline</div>
+            <h3 class="tracking-title">LIVE COURIER <span>TRACKING</span></h3>
+          </div>
+          <div class="courier-selector" id="courierSelector">
+            <button type="button" class="courier-btn active" data-cid="301">#301 MUM → PUN</button>
+            <button type="button" class="courier-btn" data-cid="302">#302 PUN → NSK</button>
+            <button type="button" class="courier-btn" data-cid="303">#303 NSK → THN</button>
+            <button type="button" class="courier-btn" data-cid="304">#304 THN → PNV</button>
+            <button type="button" class="courier-btn" data-cid="305">#305 PNV → MUM</button>
+          </div>
+        </div>
+
+        <div class="pipeline-rail" id="pipelineRail">
+          <div class="rail-track"><div class="rail-progress" id="railProgress"></div></div>
+          <div class="stage-node" data-step="0">
+            <div class="stage-step">STAGE 01</div>
+            <div class="stage-label">Dispatched</div>
+            <div class="stage-meta" id="stageMeta0">Origin Hub Logged</div>
+          </div>
+          <div class="stage-node" data-step="1">
+            <div class="stage-step">STAGE 02</div>
+            <div class="stage-label">In Transit</div>
+            <div class="stage-meta" id="stageMeta1">Inter-City Corridor</div>
+          </div>
+          <div class="stage-node" data-step="2">
+            <div class="stage-step">STAGE 03</div>
+            <div class="stage-label">Out for Delivery</div>
+            <div class="stage-meta" id="stageMeta2">Assigned Field Staff</div>
+          </div>
+          <div class="stage-node" data-step="3">
+            <div class="stage-step">STAGE 04</div>
+            <div class="stage-label">Delivered</div>
+            <div class="stage-meta" id="stageMeta3">Final Handoff Verified</div>
+          </div>
+        </div>
+
+        <div class="journey-summary" id="journeySummary"></div>
+      </div>
+
+      <div class="db-controls">
+        <div class="filter-pills" id="filterPills">
+          <button type="button" class="filter-pill active" data-cat="all">All (13)</button>
+          <button type="button" class="filter-pill" data-cat="operations">Bookings &amp; People</button>
+          <button type="button" class="filter-pill" data-cat="logistics">Shipments &amp; Fleet</button>
+          <button type="button" class="filter-pill" data-cat="finance">Payments &amp; Insurance</button>
+          <button type="button" class="filter-pill" data-cat="quality">Tracking &amp; Quality</button>
+        </div>
+        <div class="search-box">
+          <input
+            type="search"
+            id="dbSearch"
+            class="search-input"
+            placeholder="Filter by city, name, ID, status..."
+            aria-label="Filter database records"
+          />
+        </div>
+      </div>
+
+      <div class="modules-grid" id="modulesGrid"></div>
+
+      <div class="sub-section" id="team-constraints">
+        <h3 class="sub-heading reveal">PROJECT <span>MEMBERS</span></h3>
+        <div class="team-grid" id="teamGrid"></div>
+
+        <footer class="db-footer">
+          <span>COURIER MANAGEMENT SYSTEM // MYSQL (courier_db)</span>
+          <a href="#top" class="back-top">Back to top &uarr;</a>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      const CLIP_1080 = 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/409763c0-95f4-49d3-a601-dc564d55072b.mp4';
+      const CLIP_720 = 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/b3718419-7a0a-478d-bfb0-0ff8bef7f3f7.mp4';
+      const A = 2.4;
+
+      const track = document.getElementById('track');
+      const scene = document.getElementById('scene');
+      const video = document.getElementById('heroVideo');
+      const giantLetters = document.getElementById('giantLetters');
+      const readout = document.getElementById('readout');
+      const strip = document.getElementById('strip');
+      const cardEls = Array.from(document.querySelectorAll('.card'));
+
+      let vw = window.innerWidth;
+      let vh = scene.offsetHeight || window.innerHeight;
+      let stripWidth = strip.scrollWidth;
+      let lettersWidth = giantLetters.scrollWidth;
+      let B = 1.5;
+
+      let curTime = 0;
+      let pendingSeek = null;
+      let lastY = window.scrollY;
+      let lastT = performance.now();
+      let smoothSpeed = 0;
+      let recMode = new URLSearchParams(window.location.search).get('rec') === '1';
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function pickSource() {
+        const wanted = window.innerWidth <= 900 ? CLIP_720 : CLIP_1080;
+        if (video.getAttribute('src') !== wanted) {
+          const prev = video.currentTime || 0;
+          video.setAttribute('src', wanted);
+          video.load();
+          if (prev > 0) {
+            video.addEventListener('loadedmetadata', () => {
+              video.currentTime = clamp(prev, 0, video.duration || 4.04);
+            }, { once: true });
+          }
+        }
+      }
+
+      function layout() {
+        vw = window.innerWidth;
+        vh = scene.offsetHeight || window.innerHeight;
+
+        const isNarrowOrPortrait = vw < 768 || vw <= vh;
+        let w, h, left, top;
+
+        if (!isNarrowOrPortrait) {
+          const scale = Math.max(vw / 1920, vh / 1080);
+          w = 1920 * scale;
+          h = 1080 * scale;
+          left = (vw - w) / 2;
+          top = (vh - h) / 2;
+        } else {
+          w = 1.55 * vw;
+          h = w * (1080 / 1920);
+          left = 0.5 * vw - 0.4 * w;
+          top = 0.36 * vh - 0.448 * h;
+        }
+
+        video.style.width = `${w}px`;
+        video.style.height = `${h}px`;
+        video.style.left = `${left}px`;
+        video.style.top = `${top}px`;
+
+        const edgePx = top + 0.448 * h;
+        document.documentElement.style.setProperty('--edge-px', `${edgePx}px`);
+
+        stripWidth = strip.scrollWidth;
+        lettersWidth = giantLetters.scrollWidth;
+        B = ((stripWidth + 0.45 * vw) / vw) * 1.1;
+
+        track.style.height = `${(1 + A + B) * vh}px`;
+      }
+
+      function requestSeek(t) {
+        if (video.readyState < 1) return;
+        if (video.seeking) {
+          pendingSeek = t;
+          return;
+        }
+        if (Math.abs(video.currentTime - t) > 1 / 60) {
+          video.currentTime = t;
+        }
+      }
+
+      video.addEventListener('seeked', () => {
+        if (pendingSeek !== null) {
+          const next = pendingSeek;
+          pendingSeek = null;
+          if (Math.abs(video.currentTime - next) > 1 / 60) {
+            video.currentTime = next;
+          }
+        }
+      });
+
+      function updateScene(scrollY, now, scriptedSpeed = null) {
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 4.04;
+        const clipDist = A * vh;
+        const stripDist = B * vh;
+
+        const q = clamp(scrollY / clipDist, 0, 1);
+        const targetTime = q * (dur - 1 / 48);
+
+        if (recMode && scriptedSpeed !== null) {
+          curTime = targetTime;
+          requestSeek(curTime);
+        } else {
+          curTime += (targetTime - curTime) * 0.2;
+          requestSeek(curTime);
+        }
+
+        document.documentElement.style.setProperty('--ph', q >= 0.94 ? '1' : '0');
+
+        const r = clamp((scrollY - clipDist) / stripDist, 0, 1);
+        const stripX = vw - r * (stripWidth + 0.45 * vw);
+        const lettersX = vw - r * (lettersWidth + vw);
+
+        strip.style.transform = `translate3d(${stripX}px, 0, 0)`;
+        giantLetters.style.transform = `translate3d(${lettersX}px, -100%, 0)`;
+
+        for (let i = 0; i < cardEls.length; i++) {
+          const card = cardEls[i];
+          const cardLeft = stripX + card.offsetLeft;
+          const s = clamp((0.98 - cardLeft / vw) / 0.3, -0.4, 1.6) * 100;
+          card.style.setProperty('--s', `${s.toFixed(2)}%`);
+        }
+
+        if (scriptedSpeed !== null) {
+          const val = Math.min(99, Math.round(scriptedSpeed));
+          readout.textContent = `${String(val).padStart(2, '0')} KM/H`;
+        } else {
+          const dt = Math.max((now - lastT) / 1000, 0.001);
+          const dy = Math.abs(scrollY - lastY);
+          const inst = dy / dt / 32;
+          smoothSpeed += (inst - smoothSpeed) * 0.15;
+          const val = Math.min(99, Math.round(smoothSpeed));
+          readout.textContent = `${String(val).padStart(2, '0')} KM/H`;
+        }
+
+        lastY = scrollY;
+        lastT = now;
+      }
+
+      function cubicBezier(p1x, p1y, p2x, p2y, t) {
+        const cx = 3 * p1x;
+        const bx = 3 * (p2x - p1x) - cx;
+        const ax = 1 - cx - bx;
+        const cy = 3 * p1y;
+        const by = 3 * (p2y - p1y) - cy;
+        const ay = 1 - cy - by;
+
+        const sampleX = (u) => ((ax * u + bx) * u + cx) * u;
+        const sampleDX = (u) => (3 * ax * u + 2 * bx) * u + cx;
+        const sampleY = (u) => ((ay * u + by) * u + cy) * u;
+
+        let u = t;
+        for (let i = 0; i < 6; i++) {
+          const err = sampleX(u) - t;
+          const d = sampleDX(u);
+          if (Math.abs(err) < 1e-6 || Math.abs(d) < 1e-6) break;
+          u -= err / d;
+        }
+        return sampleY(clamp(u, 0, 1));
+      }
+
+      window.__recTime = function (vid, t) {
+        const totalDur = 11;
+        const p = clamp(t / totalDur, 0, 1);
+        let prog = 0;
+        let dProgDt = 0;
+
+        if (p < 0.04) {
+          prog = 0;
+          dProgDt = 0;
+        } else if (p > 0.96) {
+          prog = 1;
+          dProgDt = 0;
+        } else {
+          const u = (p - 0.04) / 0.92;
+          const eps = 0.001;
+          prog = cubicBezier(0.4, 0.05, 0.55, 0.95, u);
+          const progNext = cubicBezier(0.4, 0.05, 0.55, 0.95, clamp(u + eps, 0, 1));
+          dProgDt = ((progNext - prog) / eps) / (0.92 * totalDur);
+        }
+
+        const maxScroll = (A + B) * vh;
+        const targetY = prog * maxScroll;
+        window.scrollTo(0, targetY);
+
+        const scriptedSpeed = (dProgDt * maxScroll) / 32;
+        updateScene(targetY, performance.now(), scriptedSpeed);
+
+        const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 4.04;
+        const q = clamp(targetY / (A * vh), 0, 1);
+        return q * (dur - 1 / 48);
+      };
+
+      function tick(now) {
+        if (!recMode) {
+          updateScene(window.scrollY, now, null);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      pickSource();
+      layout();
+      updateScene(window.scrollY, performance.now(), null);
+
+      if (recMode) {
+        const dummy = document.createElement('div');
+        const anim = dummy.animate(
+          [
+            { offset: 0, opacity: 0 },
+            { offset: 0.04, opacity: 0 },
+            { offset: 0.96, opacity: 1, easing: 'cubic-bezier(.4,.05,.55,.95)' },
+            { offset: 1, opacity: 1 }
+          ],
+          { duration: 11000, iterations: Infinity }
+        );
+        const recLoop = () => {
+          const t = ((anim.currentTime || 0) % 11000) / 1000;
+          window.__recTime(video, t);
+          requestAnimationFrame(recLoop);
+        };
+        requestAnimationFrame(recLoop);
+      } else {
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', () => {
+        pickSource();
+        layout();
+      });
+
+      /* ============================================================
+         DATABASE SHOWCASE DATA & ANIMATIONS
+         ============================================================ */
+      const MEMBERS = [
+        { num: '01', name: 'Atharva Kadam' },
+        { num: '02', name: 'Aaryan Kochale' },
+        { num: '03', name: 'Rishit Kotian' },
+        { num: '04', name: 'Aryan Lad' },
+        { num: '05', name: 'Naveen Yadav' },
+        { num: '06', name: 'Mohit Yeole' }
+      ];
+
+      const CONSTRAINTS = [
+        {
+          title: '6.1 Primary Key Constraint',
+          sql: 'ALTER TABLE Customers ADD PRIMARY KEY (customer_id);',
+          desc: 'Uniquely identifies every customer in the Customers table and prevents duplicate or NULL values.'
+        },
+        {
+          title: '6.2 Unique Constraint',
+          sql: 'ALTER TABLE Employees ADD CONSTRAINT unique_employee_name UNIQUE (employee_name);',
+          desc: 'Ensures that no two employees share the same name in the Employees table.'
+        },
+        {
+          title: '6.3 NOT NULL Constraint',
+          sql: 'ALTER TABLE Couriers MODIFY weight FLOAT NOT NULL;',
+          desc: 'Guarantees every courier booking record includes a valid parcel weight.'
+        },
+        {
+          title: '6.4 DEFAULT Constraint',
+          sql: "ALTER TABLE Payments ALTER payment_mode SET DEFAULT 'Cash';",
+          desc: 'Automatically assigns Cash as the payment mode when none is specified on insert.'
+        }
+      ];
+
+      const TABLES = [
+        {
+          id: '4.1',
+          name: 'Customers',
+          cat: 'operations',
+          desc: 'Personal and contact details of registered senders and receivers.',
+          sql: 'CREATE TABLE Customers (customer_id INT, customer_name VARCHAR(50), phone VARCHAR(15), email VARCHAR(100), address VARCHAR(100));',
+          records: [
+            { id: '#101', primary: 'Rahul Sharma', secondary: 'rahul@gmail.com • 9876543210', meta: '', badge: 'Mumbai', badgeCls: 'badge-cobalt' },
+            { id: '#102', primary: 'Priya Patil', secondary: 'priya@gmail.com • 9876543211', meta: '', badge: 'Pune', badgeCls: 'badge-cobalt' },
+            { id: '#103', primary: 'Amit Shah', secondary: 'amit@gmail.com • 9876543212', meta: '', badge: 'Nashik', badgeCls: 'badge-cobalt' },
+            { id: '#104', primary: 'Sneha Joshi', secondary: 'sneha@gmail.com • 9876543213', meta: '', badge: 'Thane', badgeCls: 'badge-cobalt' },
+            { id: '#105', primary: 'Rohan Mehta', secondary: 'rohan@gmail.com • 9876543214', meta: '', badge: 'Panvel', badgeCls: 'badge-cobalt' }
+          ]
+        },
+        {
+          id: '4.3',
+          name: 'Branches',
+          cat: 'logistics',
+          desc: 'Regional courier hubs across Maharashtra with city and pincode.',
+          sql: 'CREATE TABLE Branches (branch_id INT, branch_name VARCHAR(50), city VARCHAR(50), state VARCHAR(50), pincode INT);',
+          records: [
+            { id: '#201', primary: 'Main Branch', secondary: 'Mumbai, Maharashtra', meta: '400001', badge: 'HQ', badgeCls: 'badge-cobalt' },
+            { id: '#202', primary: 'Pune Branch', secondary: 'Pune, Maharashtra', meta: '411001', badge: 'Hub', badgeCls: 'badge-muted' },
+            { id: '#203', primary: 'Nashik Branch', secondary: 'Nashik, Maharashtra', meta: '422001', badge: 'Hub', badgeCls: 'badge-muted' },
+            { id: '#204', primary: 'Thane Branch', secondary: 'Thane, Maharashtra', meta: '400601', badge: 'Hub', badgeCls: 'badge-muted' },
+            { id: '#205', primary: 'Panvel Branch', secondary: 'Panvel, Maharashtra', meta: '410206', badge: 'Hub', badgeCls: 'badge-muted' }
+          ]
+        },
+        {
+          id: '4.4',
+          name: 'Couriers',
+          cat: 'operations',
+          desc: 'Parcel bookings linking sender and receiver IDs, booking dates and weight.',
+          sql: 'CREATE TABLE Couriers (courier_id INT, sender_id INT, receiver_id INT, booking_date DATE, weight FLOAT);',
+          records: [
+            { id: '#301', primary: 'Sender #101 → Receiver #102', secondary: 'Booked 2026-01-10', meta: '', badge: '2.5 kg', badgeCls: 'badge-cobalt' },
+            { id: '#302', primary: 'Sender #102 → Receiver #103', secondary: 'Booked 2026-01-11', meta: '', badge: '5.0 kg', badgeCls: 'badge-cobalt' },
+            { id: '#303', primary: 'Sender #103 → Receiver #104', secondary: 'Booked 2026-01-12', meta: '', badge: '1.5 kg', badgeCls: 'badge-cobalt' },
+            { id: '#304', primary: 'Sender #104 → Receiver #105', secondary: 'Booked 2026-01-13', meta: '', badge: '3.0 kg', badgeCls: 'badge-cobalt' },
+            { id: '#305', primary: 'Sender #105 → Receiver #101', secondary: 'Booked 2026-01-14', meta: '', badge: '4.5 kg', badgeCls: 'badge-cobalt' }
+          ]
+        },
+        {
+          id: '4.5',
+          name: 'Shipments',
+          cat: 'logistics',
+          desc: 'Source-to-destination city corridors and scheduled delivery dates.',
+          sql: 'CREATE TABLE Shipments (shipment_id INT, courier_id INT, source_city VARCHAR(50), destination_city VARCHAR(50), delivery_date DATE);',
+          records: [
+            { id: '#401', primary: 'Mumbai → Pune', secondary: 'Courier #301', meta: '2026-01-12', badge: 'Scheduled', badgeCls: 'badge-cobalt' },
+            { id: '#402', primary: 'Pune → Nashik', secondary: 'Courier #302', meta: '2026-01-14', badge: 'Scheduled', badgeCls: 'badge-cobalt' },
+            { id: '#403', primary: 'Nashik → Thane', secondary: 'Courier #303', meta: '2026-01-15', badge: 'Scheduled', badgeCls: 'badge-cobalt' },
+            { id: '#404', primary: 'Thane → Panvel', secondary: 'Courier #304', meta: '2026-01-16', badge: 'Scheduled', badgeCls: 'badge-cobalt' },
+            { id: '#405', primary: 'Panvel → Mumbai', secondary: 'Courier #305', meta: '2026-01-17', badge: 'Scheduled', badgeCls: 'badge-cobalt' }
+          ]
+        },
+        {
+          id: '4.6',
+          name: 'Payments',
+          cat: 'finance',
+          desc: 'Courier billing amounts, transaction dates and payment modes.',
+          sql: 'CREATE TABLE Payments (payment_id INT, courier_id INT, amount DECIMAL(10,2), payment_date DATE, payment_mode VARCHAR(30));',
+          records: [
+            { id: '#501', primary: 'Courier #301', secondary: '2026-01-10', meta: '₹500.00', badge: 'UPI', badgeCls: 'badge-ok' },
+            { id: '#502', primary: 'Courier #302', secondary: '2026-01-11', meta: '₹750.00', badge: 'Cash', badgeCls: 'badge-muted' },
+            { id: '#503', primary: 'Courier #303', secondary: '2026-01-12', meta: '₹300.00', badge: 'Card', badgeCls: 'badge-cobalt' },
+            { id: '#504', primary: 'Courier #304', secondary: '2026-01-13', meta: '₹600.00', badge: 'UPI', badgeCls: 'badge-ok' },
+            { id: '#505', primary: 'Courier #305', secondary: '2026-01-14', meta: '₹900.00', badge: 'Cash', badgeCls: 'badge-muted' }
+          ]
+        },
+        {
+          id: '4.7',
+          name: 'Vehicles',
+          cat: 'logistics',
+          desc: 'Transport fleet registration plates, capacities and fuel types.',
+          sql: 'CREATE TABLE Vehicles (vehicle_id INT, vehicle_number VARCHAR(20), vehicle_type VARCHAR(50), capacity FLOAT, fuel_type VARCHAR(30));',
+          records: [
+            { id: '#601', primary: 'MH01AB1234 • Truck', secondary: '1,000 kg capacity', bar: 67, badge: 'Diesel', badgeCls: 'badge-muted' },
+            { id: '#602', primary: 'MH12CD5678 • Van', secondary: '500 kg capacity', bar: 33, badge: 'Petrol', badgeCls: 'badge-muted' },
+            { id: '#603', primary: 'MH15EF9012 • Bike', secondary: '50 kg capacity', bar: 8, badge: 'Petrol', badgeCls: 'badge-muted' },
+            { id: '#604', primary: 'MH04GH3456 • Truck', secondary: '1,500 kg capacity', bar: 100, badge: 'Diesel', badgeCls: 'badge-cobalt' },
+            { id: '#605', primary: 'MH46IJ7890 • Van', secondary: '700 kg capacity', bar: 47, badge: 'CNG', badgeCls: 'badge-ok' }
+          ]
+        },
+        {
+          id: '4.8',
+          name: 'Delivery_Staff',
+          cat: 'operations',
+          desc: 'Field delivery personnel, branch assignments and live availability.',
+          sql: 'CREATE TABLE Delivery_Staff (staff_id INT, staff_name VARCHAR(50), phone VARCHAR(15), branch_id INT, availability VARCHAR(20));',
+          records: [
+            { id: '#701', primary: 'Vikas', secondary: '9876500001 • Branch #201', meta: '', badge: 'Available', badgeCls: 'badge-ok' },
+            { id: '#702', primary: 'Suresh', secondary: '9876500002 • Branch #202', meta: '', badge: 'Busy', badgeCls: 'badge-warn' },
+            { id: '#703', primary: 'Karan', secondary: '9876500003 • Branch #203', meta: '', badge: 'Available', badgeCls: 'badge-ok' },
+            { id: '#704', primary: 'Manish', secondary: '9876500004 • Branch #204', meta: '', badge: 'Busy', badgeCls: 'badge-warn' },
+            { id: '#705', primary: 'Akash', secondary: '9876500005 • Branch #205', meta: '', badge: 'Available', badgeCls: 'badge-ok' }
+          ]
+        },
+        {
+          id: '4.9',
+          name: 'Tracking',
+          cat: 'quality',
+          desc: 'Real-time package checkpoints, status and update timestamps.',
+          sql: 'CREATE TABLE Tracking (tracking_id INT, courier_id INT, current_location VARCHAR(50), status VARCHAR(50), update_time DATETIME);',
+          records: [
+            { id: '#801', primary: 'Mumbai • Courier #301', secondary: '2026-01-10 10:30:00', meta: '', badge: 'Dispatched', badgeCls: 'badge-cobalt' },
+            { id: '#802', primary: 'Pune • Courier #302', secondary: '2026-01-11 11:00:00', meta: '', badge: 'In Transit', badgeCls: 'badge-cobalt' },
+            { id: '#803', primary: 'Nashik • Courier #303', secondary: '2026-01-12 12:00:00', meta: '', badge: 'In Transit', badgeCls: 'badge-cobalt' },
+            { id: '#804', primary: 'Thane • Courier #304', secondary: '2026-01-13 13:00:00', meta: '', badge: 'Out for Delivery', badgeCls: 'badge-warn' },
+            { id: '#805', primary: 'Panvel • Courier #305', secondary: '2026-01-14 14:00:00', meta: '', badge: 'Delivered', badgeCls: 'badge-ok' }
+          ]
+        },
+        {
+          id: '4.10',
+          name: 'Delivery',
+          cat: 'quality',
+          desc: 'Final-mile handoff assignments linking couriers and delivery staff.',
+          sql: 'CREATE TABLE Delivery (delivery_id INT, courier_id INT, staff_id INT, delivery_status VARCHAR(50), delivery_date DATE);',
+          records: [
+            { id: '#901', primary: 'Courier #301 • Staff #701', secondary: '2026-01-12', meta: '', badge: 'Delivered', badgeCls: 'badge-ok' },
+            { id: '#902', primary: 'Courier #302 • Staff #702', secondary: '2026-01-14', meta: '', badge: 'Pending', badgeCls: 'badge-warn' },
+            { id: '#903', primary: 'Courier #303 • Staff #703', secondary: '2026-01-15', meta: '', badge: 'In Transit', badgeCls: 'badge-cobalt' },
+            { id: '#904', primary: 'Courier #304 • Staff #704', secondary: '2026-01-16', meta: '', badge: 'Delivered', badgeCls: 'badge-ok' },
+            { id: '#905', primary: 'Courier #305 • Staff #705', secondary: '2026-01-17', meta: '', badge: 'Pending', badgeCls: 'badge-warn' }
+          ]
+        },
+        {
+          id: '4.11',
+          name: 'Complaints',
+          cat: 'quality',
+          desc: 'Logged customer service issues tied to customer and courier IDs.',
+          sql: 'CREATE TABLE Complaints (complaint_id INT, customer_id INT, courier_id INT, complaint VARCHAR(200), complaint_date DATE);',
+          records: [
+            { id: '#1001', primary: 'Late delivery', secondary: 'Customer #101 • Courier #301', meta: '2026-01-13', badge: 'Logged', badgeCls: 'badge-warn' },
+            { id: '#1002', primary: 'Damaged package', secondary: 'Customer #102 • Courier #302', meta: '2026-01-14', badge: 'Logged', badgeCls: 'badge-warn' },
+            { id: '#1003', primary: 'Wrong address', secondary: 'Customer #103 • Courier #303', meta: '2026-01-15', badge: 'Logged', badgeCls: 'badge-warn' },
+            { id: '#1004', primary: 'Package delay', secondary: 'Customer #104 • Courier #304', meta: '2026-01-16', badge: 'Logged', badgeCls: 'badge-warn' },
+            { id: '#1005', primary: 'Missing item', secondary: 'Customer #105 • Courier #305', meta: '2026-01-17', badge: 'Logged', badgeCls: 'badge-warn' }
+          ]
+        },
+        {
+          id: '4.12',
+          name: 'Feedback',
+          cat: 'quality',
+          desc: 'Customer ratings (1–5 stars) and qualitative service reviews.',
+          sql: 'CREATE TABLE Feedback (feedback_id INT, customer_id INT, courier_id INT, rating INT, comments VARCHAR(200));',
+          records: [
+            { id: '#1101', primary: 'Excellent service', secondary: 'Customer #101 • Courier #301', stars: 5, badge: '5 / 5', badgeCls: 'badge-ok' },
+            { id: '#1102', primary: 'Good service', secondary: 'Customer #102 • Courier #302', stars: 4, badge: '4 / 5', badgeCls: 'badge-cobalt' },
+            { id: '#1103', primary: 'Average service', secondary: 'Customer #103 • Courier #303', stars: 3, badge: '3 / 5', badgeCls: 'badge-muted' },
+            { id: '#1104', primary: 'Very good service', secondary: 'Customer #104 • Courier #304', stars: 5, badge: '5 / 5', badgeCls: 'badge-ok' },
+            { id: '#1105', primary: 'Satisfied', secondary: 'Customer #105 • Courier #305', stars: 4, badge: '4 / 5', badgeCls: 'badge-cobalt' }
+          ]
+        },
+        {
+          id: '4.13',
+          name: 'Routes',
+          cat: 'logistics',
+          desc: 'Inter-city transit corridors and distance in kilometers.',
+          sql: 'CREATE TABLE Routes (route_id INT, courier_id INT, source_city VARCHAR(50), destination_city VARCHAR(50), distance FLOAT);',
+          records: [
+            { id: '#1201', primary: 'Mumbai → Pune', secondary: 'Courier #301', bar: 72, badge: '150.5 km', badgeCls: 'badge-cobalt' },
+            { id: '#1202', primary: 'Pune → Nashik', secondary: 'Courier #302', bar: 100, badge: '210.0 km', badgeCls: 'badge-cobalt' },
+            { id: '#1203', primary: 'Nashik → Thane', secondary: 'Courier #303', bar: 84, badge: '175.5 km', badgeCls: 'badge-cobalt' },
+            { id: '#1204', primary: 'Thane → Panvel', secondary: 'Courier #304', bar: 21, badge: '45.0 km', badgeCls: 'badge-muted' },
+            { id: '#1205', primary: 'Panvel → Mumbai', secondary: 'Courier #305', bar: 26, badge: '55.0 km', badgeCls: 'badge-muted' }
+          ]
+        },
+        {
+          id: '4.14',
+          name: 'Insurance',
+          cat: 'finance',
+          desc: 'Parcel protection providers, insured amounts and policy status.',
+          sql: 'CREATE TABLE Insurance (insurance_id INT, courier_id INT, insurance_company VARCHAR(50), insurance_amount DECIMAL(10,2), insurance_status VARCHAR(30));',
+          records: [
+            { id: '#1301', primary: 'LIC', secondary: 'Courier #301', meta: '₹10,000', badge: 'Active', badgeCls: 'badge-ok' },
+            { id: '#1302', primary: 'HDFC Ergo', secondary: 'Courier #302', meta: '₹15,000', badge: 'Active', badgeCls: 'badge-ok' },
+            { id: '#1303', primary: 'ICICI Lombard', secondary: 'Courier #303', meta: '₹12,000', badge: 'Active', badgeCls: 'badge-ok' },
+            { id: '#1304', primary: 'Bajaj Allianz', secondary: 'Courier #304', meta: '₹20,000', badge: 'Pending', badgeCls: 'badge-warn' },
+            { id: '#1305', primary: 'Tata AIG', secondary: 'Courier #305', meta: '₹18,000', badge: 'Active', badgeCls: 'badge-ok' }
+          ]
+        }
+      ];
+
+      const modulesGrid = document.getElementById('modulesGrid');
+      const teamGrid = document.getElementById('teamGrid');
+      const filterPills = Array.from(document.querySelectorAll('.filter-pill'));
+      const searchInput = document.getElementById('dbSearch');
+
+      let activeCat = 'all';
+      let searchTerm = '';
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in-view');
+              const countEl = entry.target.querySelector('[data-count]');
+              if (countEl && !countEl.dataset.animated) {
+                countEl.dataset.animated = '1';
+                const target = parseInt(countEl.dataset.count, 10);
+                const suffix = countEl.querySelector('span')?.outerHTML || '';
+                const start = performance.now();
+                const step = (now) => {
+                  const p = Math.min((now - start) / 700, 1);
+                  const val = Math.round(target * (1 - Math.pow(1 - p, 3)));
+                  countEl.innerHTML = `${String(val).padStart(target < 10 ? 2 : 1, '0')}${suffix}`;
+                  if (p < 1) requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+              }
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+
+      document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+      function renderModules() {
+        const q = searchTerm.trim().toLowerCase();
+        const filtered = TABLES.filter((t) => {
+          if (activeCat !== 'all' && t.cat !== activeCat) return false;
+          if (!q) return true;
+          const haystack = [
+            t.name,
+            t.desc,
+            ...t.records.map((r) => `${r.id} ${r.primary} ${r.secondary} ${r.meta || ''} ${r.badge}`)
+          ]
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (!filtered.length) {
+          modulesGrid.innerHTML = `<div class="empty-state">No tables or records match "${searchTerm}".</div>`;
+          return;
+        }
+
+        modulesGrid.innerHTML = filtered
+          .map((t, idx) => {
+            const rowsHtml = t.records
+              .map((r, rIdx) => {
+                let extraRight = '';
+                if (typeof r.bar === 'number') {
+                  extraRight += `<div class="bar-wrap"><div class="bar-fill" style="--fill:${r.bar}%"></div></div>`;
+                }
+                if (typeof r.stars === 'number') {
+                  extraRight += `<span class="stars" aria-label="${r.stars} out of 5 stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</span>`;
+                }
+                if (r.meta) {
+                  extraRight += `<span class="rec-meta">${r.meta}</span>`;
+                }
+                return `
+                  <div class="rec-item" style="--row-i: ${rIdx};">
+                    <div class="rec-left">
+                      <span class="rec-id">${r.id}</span>
+                      <div class="rec-main">
+                        <div class="rec-primary">${r.primary}</div>
+                        <div class="rec-secondary">${r.secondary}</div>
+                      </div>
+                    </div>
+                    <div class="rec-right">
+                      ${extraRight}
+                      <span class="badge ${r.badgeCls}">${r.badge}</span>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <article class="module-card reveal" style="--delay: ${(idx % 2) * 80}ms;">
+                <div class="module-head">
+                  <div>
+                    <div class="module-index">TABLE ${t.id}</div>
+                    <h3 class="module-name">${t.name}</h3>
+                  </div>
+                  <div class="module-actions">
+                    <span class="count-tag">${t.records.length} ROWS</span>
+                    <button type="button" class="sql-toggle">SQL</button>
+                  </div>
+                </div>
+                <p class="module-desc">${t.desc}</p>
+                <pre class="sql-panel">${t.sql}</pre>
+                <div class="records-list">${rowsHtml}</div>
+              </article>
+            `;
+          })
+          .join('');
+
+        modulesGrid.querySelectorAll('.module-card').forEach((card) => {
+          observer.observe(card);
+          const btn = card.querySelector('.sql-toggle');
+          const panel = card.querySelector('.sql-panel');
+          btn.addEventListener('click', () => {
+            const open = panel.classList.toggle('open');
+            btn.classList.toggle('active', open);
+          });
+        });
+      }
+
+      function renderStaticSections() {
+        teamGrid.innerHTML = MEMBERS.map(
+          (m, idx) => `
+            <div class="team-card reveal" style="--delay: ${idx * 60}ms;">
+              <div class="team-name">${m.name}</div>
+              <span class="team-num">MEMBER ${m.num}</span>
+            </div>
+          `
+        ).join('');
+
+        teamGrid.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+      }
+
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeCat = pill.dataset.cat;
+          filterPills.forEach((p) => p.classList.toggle('active', p === pill));
+          renderModules();
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        searchTerm = e.target.value;
+        renderModules();
+      });
+
+      renderModules();
+      renderStaticSections();
+
+      /* Scroll-Driven Tracking Pipeline */
+      const COURIER_JOURNEYS = {
+        '301': {
+          route: 'Mumbai → Pune (150.5 km)',
+          parcel: '2.5 kg • Rahul → Priya',
+          status: 'Dispatched (Mumbai)',
+          staff: 'Vikas (#701) • Delivered',
+          finance: '₹500 UPI • LIC ₹10,000'
+        },
+        '302': {
+          route: 'Pune → Nashik (210.0 km)',
+          parcel: '5.0 kg • Priya → Amit',
+          status: 'In Transit (Pune)',
+          staff: 'Suresh (#702) • Pending',
+          finance: '₹750 Cash • HDFC Ergo ₹15,000'
+        },
+        '303': {
+          route: 'Nashik → Thane (175.5 km)',
+          parcel: '1.5 kg • Amit → Sneha',
+          status: 'In Transit (Nashik)',
+          staff: 'Karan (#703) • In Transit',
+          finance: '₹300 Card • ICICI Lombard ₹12,000'
+        },
+        '304': {
+          route: 'Thane → Panvel (45.0 km)',
+          parcel: '3.0 kg • Sneha → Rohan',
+          status: 'Out for Delivery (Thane)',
+          staff: 'Manish (#704) • Delivered',
+          finance: '₹600 UPI • Bajaj Allianz ₹20,000'
+        },
+        '305': {
+          route: 'Panvel → Mumbai (55.0 km)',
+          parcel: '4.5 kg • Rohan → Rahul',
+          status: 'Delivered (Panvel)',
+          staff: 'Akash (#705) • Pending',
+          finance: '₹900 Cash • Tata AIG ₹18,000'
+        }
+      };
+
+      const trackingShowcase = document.getElementById('trackingShowcase');
+      const railProgress = document.getElementById('railProgress');
+      const stageNodes = Array.from(document.querySelectorAll('.stage-node'));
+      const courierBtns = Array.from(document.querySelectorAll('.courier-btn'));
+      const journeySummary = document.getElementById('journeySummary');
+
+      function renderJourney(cid) {
+        const j = COURIER_JOURNEYS[cid];
+        if (!j) return;
+        journeySummary.innerHTML = `
+          <div class="journey-cell"><div class="journey-k">Route &amp; Distance</div><div class="journey-v">${j.route}</div></div>
+          <div class="journey-cell"><div class="journey-k">Parcel &amp; Parties</div><div class="journey-v">${j.parcel}</div></div>
+          <div class="journey-cell"><div class="journey-k">Live Tracking</div><div class="journey-v">${j.status}</div></div>
+          <div class="journey-cell"><div class="journey-k">Delivery Staff</div><div class="journey-v">${j.staff}</div></div>
+          <div class="journey-cell"><div class="journey-k">Payment &amp; Insurance</div><div class="journey-v">${j.finance}</div></div>
+        `;
+      }
+
+      courierBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          courierBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          renderJourney(btn.dataset.cid);
+        });
+      });
+      renderJourney('301');
+
+      function updateTrackingScroll() {
+        const winH = window.innerHeight;
+
+        // 1. Tracking pipeline rail
+        const rect = trackingShowcase.getBoundingClientRect();
+        const raw = (winH * 0.88 - rect.top) / (winH * 0.58);
+        const pct = clamp(raw, 0, 1) * 100;
+        railProgress.style.setProperty('--rail-p', `${pct.toFixed(1)}%`);
+
+        const thresholds = [10, 38, 66, 90];
+        stageNodes.forEach((node, idx) => {
+          node.classList.toggle('lit', pct >= thresholds[idx]);
+        });
+
+        // 2. Overall database section scroll bar
+        const dbEl = document.getElementById('database');
+        const dbRect = dbEl.getBoundingClientRect();
+        const dbTotal = Math.max(dbRect.height - winH, 1);
+        const dbPct = clamp(-dbRect.top / dbTotal, 0, 1) * 100;
+        document.documentElement.style.setProperty('--db-progress', `${dbPct.toFixed(1)}%`);
+
+        // 3. Per-card top border progress & header subtle slide
+        document.querySelectorAll('.module-card').forEach((card) => {
+          const cRect = card.getBoundingClientRect();
+          const cProg = clamp((winH * 0.92 - cRect.top) / (winH * 0.55), 0, 1);
+          card.style.setProperty('--card-p', cProg.toFixed(3));
+        });
+
+        document.querySelectorAll('.db-title, .sub-heading').forEach((hdr) => {
+          const hRect = hdr.getBoundingClientRect();
+          const hProg = clamp((winH * 0.96 - hRect.top) / (winH * 0.45), 0, 1);
+          hdr.style.setProperty('--hdr-p', hProg.toFixed(3));
+        });
+      }
+
+      window.addEventListener('scroll', updateTrackingScroll, { passive: true });
+      window.addEventListener('resize', updateTrackingScroll);
+      updateTrackingScroll();
+    })();
+  </script>
+</body>
+</html>
